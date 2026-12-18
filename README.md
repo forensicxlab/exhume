@@ -51,8 +51,12 @@ From the extracted directory, display the available commands. For example, with
 .\exhume_body.exe --help
 ```
 
-Other executables use their module names, except `exhume_agent`, whose executable
-is named `exhume-agent`.
+Other executables use their module names, except `exhume_agent` (`exhume-agent`)
+and `exhume_mcp` (`exhume-mcp`).
+
+The new [exhume_mcp](members/exhume_mcp/README.md) workspace member exposes native
+forensic tools over MCP stdio. Build it from source with `cargo build -p exhume_mcp`;
+its README documents source manifests, tool contracts and client configuration.
 
 See the bundled `RUNTIME.md` for platform requirements and additional setup.
 Memory acquisition connectors can require separate hardware drivers or kernel

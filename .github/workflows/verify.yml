@@ -82,16 +82,16 @@ jobs:
       - name: Check all targets
         run: cargo check --workspace --all-targets --locked
       - name: Check Clippy including encrypted recovery
-        run: cargo clippy --workspace --all-targets --features exhume_artefacts/sqlcipher,exhume_indexer/sqlcipher,exhume_agent/sqlcipher --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --features exhume_artefacts/sqlcipher,exhume_indexer/sqlcipher,exhume_agent/sqlcipher,exhume_mcp/sqlcipher --locked -- -D warnings
       - name: Run tests and doctests
         run: cargo test --workspace --locked
       - name: Check encrypted artefact recovery
-        run: cargo check -p exhume_artefacts -p exhume_indexer -p exhume_agent --all-targets --features exhume_artefacts/sqlcipher,exhume_indexer/sqlcipher,exhume_agent/sqlcipher --locked
+        run: cargo check -p exhume_artefacts -p exhume_indexer -p exhume_agent -p exhume_mcp --all-targets --features exhume_artefacts/sqlcipher,exhume_indexer/sqlcipher,exhume_agent/sqlcipher,exhume_mcp/sqlcipher --locked
       - name: Test encrypted artefact recovery
-        run: cargo test -p exhume_artefacts -p exhume_indexer -p exhume_agent --features exhume_artefacts/sqlcipher,exhume_indexer/sqlcipher,exhume_agent/sqlcipher --locked
+        run: cargo test -p exhume_artefacts -p exhume_indexer -p exhume_agent -p exhume_mcp --features exhume_artefacts/sqlcipher,exhume_indexer/sqlcipher,exhume_agent/sqlcipher,exhume_mcp/sqlcipher --locked
       - name: Build and exercise every CLI, including encrypted EWF images
         run: |
-          cargo build --workspace --bins --features exhume_artefacts/sqlcipher,exhume_indexer/sqlcipher,exhume_agent/sqlcipher --locked
+          cargo build --workspace --bins --features exhume_artefacts/sqlcipher,exhume_indexer/sqlcipher,exhume_agent/sqlcipher,exhume_mcp/sqlcipher --locked
           EXHUME_TEST_BIN_DIR=target/debug python3 -m unittest discover -s scripts/tests -v
   binaries:
     name: ${{ matrix.config.target }} / ${{ matrix.group }}

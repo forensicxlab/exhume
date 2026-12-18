@@ -83,7 +83,42 @@ def packages(data, group=None):
 
 
 def git_commit(path=ROOT):
+    path = Path(path).resolve()
+    top = Path(run(["git", "rev-parse", "--show-toplevel"], cwd=path, capture=True)).resolve()
+    if top != path:
+        raise RuntimeError("Module has no independent Git repository: " + str(path))
     return run(["git", "rev-parse", "HEAD"], cwd=path, capture=True)
+
+
+def check_member_sources(data):
+    members = set(data["workspace_members"])
+    selected = [item for item in data["packages"] if item["id"] in members]
+    versions = {item["name"]: item["version"] for item in selected}
+    registered = run(["git", "config", "--file", ".gitmodules", "--get-regexp",
+                      r"^submodule\..*\.path$"], capture=True)
+    paths = {line.split(maxsplit=1)[1] for line in registered.splitlines()}
+    for item in selected:
+        path = Path(item["manifest_path"]).parent
+        relative = path.relative_to(ROOT).as_posix()
+        if relative not in paths:
+            raise RuntimeError("Workspace member is not registered in .gitmodules: " + relative)
+        git_commit(path)  # Refuse a parent repository's revision as module provenance.
+        link = run(["git", "ls-files", "--stage", "--", relative], capture=True)
+        if not link.startswith("160000 ") or len(link.splitlines()) != 1:
+            raise RuntimeError("Workspace member is not recorded as a Git submodule: " + relative)
+        for dependency in item["dependencies"]:
+            name = dependency["name"]
+            if name in versions and dependency["req"] != "=" + versions[name]:
+                raise RuntimeError("Stale workspace dependency pin: " + item["name"] +
+                                   " -> " + name + " " + dependency["req"] +
+                                   " (expected =" + versions[name] + ")")
+
+
+def check_clean(path):
+    status = run(["git", "status", "--porcelain=v1", "--untracked-files=all"],
+                 cwd=path, capture=True)
+    if status:
+        raise RuntimeError("Uncommitted release sources in " + str(path) + ":\n" + status)
 
 
 def check_sources():
@@ -93,8 +128,9 @@ def check_sources():
     )
     if any(line and line[0] != " " for line in status.splitlines()):
         raise RuntimeError("Uninitialized, conflicted, or drifting submodule:\n" + status)
-    run(["git", "diff", "--exit-code", "HEAD"])
+    check_clean(ROOT)
     data = metadata(all_dependencies=True)
+    check_member_sources(data)
     names = {item["module"] for item in packages(data)}
     members = set(data["workspace_members"])
     wrong = [
@@ -104,7 +140,7 @@ def check_sources():
     if wrong:
         raise RuntimeError("Exhume dependencies escaped the workspace patches: " + str(wrong))
     for item in packages(data):
-        run(["git", "diff", "--exit-code", "HEAD"], cwd=ROOT / item["path"])
+        check_clean(ROOT / item["path"])
     print("All submodule revisions and workspace dependency sources match.")
 
 
@@ -250,7 +286,7 @@ def runtime_notes(item, config):
         ]
     else:
         notes += ["Built with the static MSVC runtime and tested on the matching native runner."]
-    if item["module"] in ("exhume_artefacts", "exhume_indexer", "exhume_agent"):
+    if item["module"] in ("exhume_artefacts", "exhume_indexer", "exhume_agent", "exhume_mcp"):
         notes += ["SQLCipher database decryption is included in this executable."]
         if config["platform"] == "windows":
             notes += ["SQLCipher's OpenSSL crypto provider is statically bundled."]
@@ -338,7 +374,7 @@ def build(target, group):
         args += ["--package", package]
     cipher = "sqlcipher-vendored-openssl" if target.endswith("windows-msvc") else "sqlcipher"
     features = [f"{package}/{cipher}" for package in selected
-                if package in ("exhume_artefacts", "exhume_indexer", "exhume_agent")]
+                if package in ("exhume_artefacts", "exhume_indexer", "exhume_agent", "exhume_mcp")]
     if features:
         args += ["--features", ",".join(features)]
     run(args)

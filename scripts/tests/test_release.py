@@ -32,9 +32,59 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(result[0]["binary"], "exhume-agent")
 
 
+class SourceTests(unittest.TestCase):
+    def setUp(self):
+        self.module = release.ROOT / "members/exhume_mcp"
+        self.data = {"workspace_members": ["mcp"], "packages": [{
+            "id": "mcp", "name": "exhume_mcp", "version": "0.1.0",
+            "manifest_path": str(self.module / "Cargo.toml"), "dependencies": [],
+        }]}
+
+    def test_module_revision_cannot_resolve_to_parent_repository(self):
+        with patch.object(release, "run", return_value=str(release.ROOT)):
+            with self.assertRaisesRegex(RuntimeError, "independent Git repository"):
+                release.git_commit(self.module)
+
+    def test_member_requires_registration_and_a_gitlink(self):
+        with patch.object(release, "run", return_value="submodule.other.path members/other"):
+            with self.assertRaisesRegex(RuntimeError, "not registered"):
+                release.check_member_sources(self.data)
+        with patch.object(release, "git_commit", return_value="a" * 40), \
+                patch.object(release, "run", side_effect=[
+                    "submodule.members/exhume_mcp.path members/exhume_mcp", ""
+                ]):
+            with self.assertRaisesRegex(RuntimeError, "not recorded as a Git submodule"):
+                release.check_member_sources(self.data)
+
+    def test_member_dependency_pins_match_prepared_versions(self):
+        self.data["packages"][0]["dependencies"] = [{"name": "exhume_mcp", "req": "=0.0.1"}]
+        with patch.object(release, "git_commit", return_value="a" * 40), \
+                patch.object(release, "run", side_effect=[
+                    "submodule.members/exhume_mcp.path members/exhume_mcp",
+                    "160000 " + "a" * 40 + " 0\tmembers/exhume_mcp",
+                ]):
+            with self.assertRaisesRegex(RuntimeError, "Stale workspace dependency pin"):
+                release.check_member_sources(self.data)
+
+    def test_independent_registered_member_is_accepted(self):
+        with patch.object(release, "git_commit", return_value="a" * 40), \
+                patch.object(release, "run", side_effect=[
+                    "submodule.members/exhume_mcp.path members/exhume_mcp",
+                    "160000 " + "a" * 40 + " 0\tmembers/exhume_mcp",
+                ]):
+            release.check_member_sources(self.data)
+
+    def test_untracked_sources_are_not_silently_packaged_as_a_clean_revision(self):
+        with patch.object(release, "run", return_value="?? src/new_parser.rs"):
+            with self.assertRaisesRegex(RuntimeError, "Uncommitted release sources"):
+                release.check_clean(self.module)
+        with patch.object(release, "run", return_value=""):
+            release.check_clean(self.module)
+
+
 class BuildTests(unittest.TestCase):
     def test_core_release_builds_enable_encrypted_recovery(self):
-        recovery = ("exhume_artefacts", "exhume_indexer", "exhume_agent")
+        recovery = ("exhume_artefacts", "exhume_indexer", "exhume_agent", "exhume_mcp")
         items = [{"module": name} for name in (*recovery, "exhume_body")]
         for target, feature in (
             ("aarch64-apple-darwin", "sqlcipher"),
@@ -58,7 +108,7 @@ class BuildTests(unittest.TestCase):
             self.assertNotIn("--features", run.call_args.args[0])
 
     def test_recovery_runtime_notes_describe_the_packaged_backend(self):
-        for module in ("exhume_artefacts", "exhume_indexer", "exhume_agent"):
+        for module in ("exhume_artefacts", "exhume_indexer", "exhume_agent", "exhume_mcp"):
             for platform in ("linux", "macos", "windows"):
                 with self.subTest(module=module, platform=platform):
                     notes = release.runtime_notes(
