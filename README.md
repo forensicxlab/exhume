@@ -31,6 +31,8 @@ their repositories.
 | [exhume_memory](https://github.com/forensicxlab/exhume_memory) | Acquire and analyse volatile memory through memflow connectors. | [x64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_memory-x86_64-unknown-linux-gnu.tar.gz) · [ARM64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_memory-aarch64-unknown-linux-gnu.tar.gz) | [Intel](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_memory-x86_64-apple-darwin.tar.gz) · [Apple Silicon](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_memory-aarch64-apple-darwin.tar.gz) | [x64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_memory-x86_64-pc-windows-msvc.zip) · [ARM64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_memory-aarch64-pc-windows-msvc.zip) |
 | [exhume_agent](https://github.com/forensicxlab/exhume_agent) | Use a forensic assistant with Exhume tools from the terminal. | [x64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_agent-x86_64-unknown-linux-gnu.tar.gz) · [ARM64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_agent-aarch64-unknown-linux-gnu.tar.gz) | [Intel](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_agent-x86_64-apple-darwin.tar.gz) · [Apple Silicon](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_agent-aarch64-apple-darwin.tar.gz) | [x64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_agent-x86_64-pc-windows-msvc.zip) · [ARM64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_agent-aarch64-pc-windows-msvc.zip) |
 
+| [exhume_mcp](https://github.com/forensicxlab/exhume_mcp) | Expose scoped forensic tools over MCP stdio. | [x64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_mcp-x86_64-unknown-linux-gnu.tar.gz) · [ARM64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_mcp-aarch64-unknown-linux-gnu.tar.gz) | [Intel](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_mcp-x86_64-apple-darwin.tar.gz) · [Apple Silicon](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_mcp-aarch64-apple-darwin.tar.gz) | [x64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_mcp-x86_64-pc-windows-msvc.zip) · [ARM64](https://github.com/forensicxlab/exhume/releases/latest/download/exhume_mcp-aarch64-pc-windows-msvc.zip) |
+
 ## Getting started
 
 Download and extract the complete archive for your platform. Keep any bundled
@@ -55,8 +57,12 @@ Other executables use their module names, except `exhume_agent` (`exhume-agent`)
 and `exhume_mcp` (`exhume-mcp`).
 
 The new [exhume_mcp](members/exhume_mcp/README.md) workspace member exposes native
-forensic tools over MCP stdio. Build it from source with `cargo build -p exhume_mcp`;
+forensic tools over MCP stdio. Download its CLI above or build it with `cargo build -p exhume_mcp`;
 its README documents source manifests, tool contracts and client configuration.
+
+Workspace builds use the root `Cargo.lock`; member repositories do not track
+separate dependency snapshots. Use `--locked` for reproducible workspace builds.
+Cargo generates a package lockfile when packaging a CLI for publication.
 
 See the bundled `RUNTIME.md` for platform requirements and additional setup.
 Memory acquisition connectors can require separate hardware drivers or kernel
